@@ -17,19 +17,28 @@
 </p>
 
 <p align="center">
-  <strong>🇺🇸 English</strong> · <a href="README.pt-BR.md">🇧🇷 Português</a>
+  <strong>English</strong> · <a href="README.pt-BR.md">Português</a>
 </p>
 
 <h1 align="center">Commerce Management API</h1>
 
 <p align="center">
-  A production-minded <strong>backend for a commerce platform</strong>, built with <strong>Java 21</strong> and <strong>Spring Boot 3</strong>.<br/>
-  It models customers, products, orders and payments with real business rules &mdash; not just CRUD.
+  A production-minded backend for a commerce platform, built with <strong>Java 21</strong> and <strong>Spring Boot 3</strong>.
 </p>
 
 ---
 
-## 🧭 Commerce at a Glance
+## About
+
+Commerce Management API is a backend service for commerce operations, covering customers, products, orders and payments.
+
+The system is designed around explicit business rules and transactional boundaries. Monetary values are calculated by the server, purchase prices are preserved at order creation time, and order and payment lifecycles are driven by state transitions instead of ad-hoc updates.
+
+The codebase follows a layered architecture with a clear separation of concerns: controllers expose REST endpoints, services own business rules and transactions, and repositories handle persistence with Spring Data JPA on PostgreSQL. Database changes are versioned with Flyway, and the API is documented with OpenAPI / Swagger UI.
+
+---
+
+## High-Level Design
 
 ```mermaid
 flowchart LR
@@ -46,86 +55,69 @@ flowchart LR
     class PG money;
 ```
 
-> The client sends **intentions** (customer, product, quantity). The server owns **money**, **history** and **state transitions**.
-
 ---
 
-## 📌 About
+## Getting Started
 
-**Commerce Management API** is a backend service that simulates the core of a real e-commerce operation. Rather than exposing a naive database layer, it enforces business rules inside the domain: historical price preservation, backend-owned totals, aggregate boundaries and a controlled payment lifecycle.
+### Prerequisites
 
-Built incrementally as a **portfolio piece** to demonstrate backend engineering maturity: layered architecture, DTO contracts, validation, centralized error handling, Flyway migrations and transactional aggregates.
+- **Java 21+**
+- **Maven 3.9+** (or use the bundled wrapper)
+- **PostgreSQL 16** running locally
 
-### 💡 Why this project is not "just CRUD"
+### 1. Clone
 
-A commerce backend must answer:
+```bash
+git clone https://github.com/SergioFeitosaa/commerce-management-api.git
+cd commerce-management-api
+```
 
-- What happens to an order's total when a product's price changes tomorrow?
-- Can a client send a fake price or total?
-- Can an inactive product be bought?
-- Can a payment be processed twice?
-- Can a canceled order still be charged?
+### 2. Configure the database
 
-This project answers all of them with explicit, testable business rules.
+The application expects a PostgreSQL instance. Edit `src/main/resources/application.yaml`:
 
----
+```yaml
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/customer_management_db
+    username: your_user
+    password: your_password
 
-## 📑 Table of Contents
+api:
+  security:
+    token:
+      secret: ${JWT_SECRET}
+      expiration: 7200
+```
 
-- [✨ Features](#-features)
-- [🏗️ Architecture](#-architecture)
-- [🗺️ Domain Model](#-domain-model)
-- [🔄 Core Business Flows](#-core-business-flows)
-- [🧰 Tech Stack](#-tech-stack)
-- [🚀 Getting Started](#-getting-started)
-- [🔐 Authentication](#-authentication)
-- [📡 API Reference](#-api-reference)
-- [🧪 Testing](#-testing)
-- [📚 Documentation](#-documentation)
-- [🌿 Branching Strategy & Workflow](#-branching-strategy--workflow)
-- [🗺️ Roadmap](#-roadmap)
-- [📄 License](#-license)
-- [👤 Author](#-author)
+Never commit real credentials. Use environment variables or a local profile excluded from Git.
 
----
+### 3. Run
 
-## ✨ Features
+```bash
+./mvnw spring-boot:run
+```
 
-### ✅ Implemented
+On Windows:
 
-| Module | Capabilities |
+```bash
+mvnw.cmd spring-boot:run
+```
+
+### 4. Explore the API
+
+| Resource | URL |
 |---|---|
-| **Customer** | Create, paginated list, find by ID, find by email, update, delete |
-| **Product** | Create, paginated list, find by ID, update, activate/deactivate |
-| **Order** | Create (transactional), paginated list, find by ID, cancel |
-| **Payment** | Create attempt for an order, process (approve/reject) |
-| **Domain** | Historical unit price, backend-owned totals, aggregate `Order`→`OrderItem`, status lifecycles |
-| **API** | DTO pattern, Bean Validation, centralized exception handling, pagination & sorting |
-| **Infra** | PostgreSQL, Flyway migrations, OpenAPI / Swagger UI |
+| Swagger UI | `http://localhost:8080/swagger-ui/index.html` |
+| OpenAPI JSON | `http://localhost:8080/v3/api-docs` |
 
-### 🚧 In Progress
-
-| Capability | Status |
-|---|---|
-| **JWT authentication** | Login endpoint implemented; endpoint protection being consolidated |
-| **Test suite** | Unit tests started (`CustomerService`); integration tests planned |
-
-### ⏳ Planned
-
-| Capability | Description |
-|---|---|
-| **Testcontainers** | Integration tests against real PostgreSQL |
-| **Docker + Compose** | One-command local environment |
-| **CI/CD** | GitHub Actions build + test pipeline |
-| **Stock control** | Decrease on order, restore on cancel |
-| **Optimistic locking** | `@Version` to prevent concurrent overwrites |
-| **AI / RAG** | Natural-language product recommendations with embeddings (pgvector) |
+Flyway applies all migrations (`V1` to `V6`) automatically on startup.
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
-The API follows a **Layered Architecture** with clear separation of responsibilities.
+The API follows a **Layered Architecture** with a clear separation of responsibilities.
 
 ```mermaid
 flowchart TD
@@ -165,13 +157,13 @@ flowchart TD
 | **Repository** | Data access via Spring Data JPA |
 | **DTO** | Decouples the API contract from the persistence model |
 | **Entity** | Represents the relational model |
-| **Exception** | Domain exceptions + `@RestControllerAdvice` for consistent errors |
+| **Exception** | Domain exceptions plus `@RestControllerAdvice` for consistent errors |
 
-> **Why it matters:** the API never exposes JPA entities directly. This prevents leaking internal relationships and gives the service freedom to evolve the schema without breaking clients.
+The API never exposes JPA entities directly. This prevents leaking internal relationships and gives the service freedom to evolve the schema without breaking clients.
 
 ---
 
-## 🗺️ Domain Model
+## Domain Model
 
 ```mermaid
 erDiagram
@@ -231,13 +223,13 @@ erDiagram
 
 **Key modeling decisions**
 
-- `Order` is an **aggregate root**: `OrderItem` exists only inside an order (cascade + orphan removal).
-- `OrderItem.unitPrice` **copies** the product price at purchase time &rarr; historical orders never change.
-- `Product` and `Customer` are **independent** aggregates, referenced by ID/relation without lifecycle coupling.
+- `Order` is the **aggregate root**: `OrderItem` exists only inside an order (cascade and orphan removal).
+- `OrderItem.unitPrice` **copies** the product price at purchase time, so historical orders never change.
+- `Product` and `Customer` are **independent** aggregates, referenced without lifecycle coupling.
 
 ---
 
-## 🔄 Core Business Flows
+## Business Flows
 
 ### Order creation (transactional)
 
@@ -288,7 +280,7 @@ stateDiagram-v2
 
 ---
 
-## 🧰 Tech Stack
+## Tech Stack
 
 | Concern | Technology |
 |---|---|
@@ -307,81 +299,23 @@ stateDiagram-v2
 
 ---
 
-## 🚀 Getting Started
-
-### Prerequisites
-
-- **Java 21+**
-- **Maven 3.9+** (or use the bundled wrapper)
-- **PostgreSQL 16** running locally
-
-### 1. Clone
-
-```bash
-git clone https://github.com/SergioFeitosaa/commerce-management-api.git
-cd commerce-management-api
-```
-
-### 2. Configure the database
-
-The application expects a PostgreSQL instance. Edit `src/main/resources/application.yaml`:
-
-```yaml
-spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5433/customer_management_db
-    username: your_user
-    password: your_password
-
-api:
-  security:
-    token:
-      secret: ${JWT_SECRET}      # use a strong, environment-provided secret
-      expiration: 7200
-```
-
-> ⚠️ **Never commit real credentials.** Use environment variables or a local profile excluded from Git.
-
-### 3. Run
-
-```bash
-./mvnw spring-boot:run
-```
-
-On Windows:
-
-```bash
-mvnw.cmd spring-boot:run
-```
-
-### 4. Explore the API
-
-| Resource | URL |
-|---|---|
-| Swagger UI | `http://localhost:8080/swagger-ui/index.html` |
-| OpenAPI JSON | `http://localhost:8080/v3/api-docs` |
-
-Flyway applies all migrations (`V1` → `V6`) automatically on startup.
-
----
-
-## 🔐 Authentication
+## Authentication
 
 The project includes a JWT-based login flow (`POST /auth/login`) using Spring Security and BCrypt password encoding.
 
 | Stage | Status |
 |---|---|
-| `User` entity + `UserDetails` | ✅ |
-| Login endpoint + token generation | ✅ |
-| BCrypt password encoder | ✅ |
-| JWT validation filter wired into the security chain | 🚧 In progress |
-| Role-based authorization (`ROLE_USER` / `ROLE_ADMIN`) | ⏳ Planned |
+| `User` entity + `UserDetails` | Done |
+| Login endpoint + token generation | Done |
+| BCrypt password encoder | Done |
+| JWT validation filter wired into the security chain | In progress |
+| Role-based authorization (`ROLE_USER` / `ROLE_ADMIN`) | Planned |
 
-> **Honest status note:** the authentication foundation is in place, but full endpoint protection is being consolidated. See the [roadmap](./docs/roadmap.md).
+The authentication foundation is in place, but full endpoint protection is being consolidated. See the [roadmap](./docs/roadmap.md).
 
 ---
 
-## 📡 API Reference
+## API Reference
 
 Base URL: `http://localhost:8080`
 
@@ -487,102 +421,54 @@ Content-Type: application/json
 
 ---
 
-## 🧪 Testing
+## Testing
 
 | Type | Status |
 |---|---|
-| Unit tests (`CustomerService`) | ✅ JUnit 5 + Mockito |
-| Application context test | ✅ `@SpringBootTest` |
-| Order / Payment / Product unit tests | ⏳ Planned |
-| Integration tests with Testcontainers | ⏳ Planned |
-| Coverage report (JaCoCo) | ⏳ Planned |
+| Unit tests (`CustomerService`) | Done &mdash; JUnit 5 + Mockito |
+| Application context test | Done &mdash; `@SpringBootTest` |
+| Order / Payment / Product unit tests | Planned |
+| Integration tests with Testcontainers | Planned |
+| Coverage report (JaCoCo) | Planned |
 
 ---
 
-## 📚 Documentation
-
-Full engineering documentation lives in [`docs/`](./docs/).
-
-| Document | Purpose |
-|---|---|
-| [Project Charter](./docs/project-charter.md) | Vision, SMART objectives, scope, stakeholders |
-| [Requirements](./docs/requisitos.md) | Traceable functional (RF) and non-functional (RNF) requirements |
-| [Use Cases](./docs/casos-de-uso.md) | Actors and main/alternative/exception flows |
-| [User Stories](./docs/user-stories.md) | Canonical stories with BDD acceptance criteria |
-| [Architecture](./docs/arquitetura.md) | Layered architecture, C4 view and ER model |
-| [Roadmap](./docs/roadmap.md) | Phases, milestones and delivery status |
-
----
-
-## 🌿 Branching Strategy & Workflow
-
-This project follows a **pragmatic GitHub Flow** (recommended for a solo portfolio project).
-
-```mermaid
-gitGraph
-    commit id: "ab77950 feat(task-052): JWT filter"
-    branch feature/customer-crud
-    commit id: "feat: customer endpoints"
-    commit id: "test: customer service"
-    checkout main
-    merge feature/customer-crud id: "Merge PR #1"
-    branch feature/product-module
-    commit id: "feat: product endpoints"
-    checkout main
-    merge feature/product-module id: "Merge PR #2"
-```
-
-| Rule | Convention |
-|---|---|
-| Main branch | `main` &mdash; always stable; **never commit directly** |
-| Feature branches | `feature/<issue>-<short-name>`, created from `main` |
-| Hotfixes | `hotfix/<short-name>` |
-| Integration | Pull Request &rarr; code review &rarr; merge |
-| Commit format | **Conventional Commits**: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`, `ci:`, `perf:` |
-| Versioning | **SemVer**: `vMAJOR.MINOR.PATCH` (first stable milestone: `v0.1.0`) |
-| Traceability | PR references the issue (`Closes #5`) |
-
-```bash
-# Typical feature workflow
-git checkout -b feature/issue-07-order-cancel main
-# ... atomic commits ...
-git push origin feature/issue-07-order-cancel
-gh pr create --base main --title "feat(orders): add cancellation flow"
-```
-
-> **Note:** this repository is developed in a sandboxed workspace. The branch name used during automated sessions is managed by the platform; the *documented* workflow above is the canonical process for the project.
-
----
-
-## 🗺️ Roadmap
+## Roadmap
 
 | Phase | Theme | Status |
 |---|---|---|
-| 1 | Customer API foundation | ✅ Done |
-| 2 | Product module | ✅ Done |
-| 3 | Order module (aggregate, historical price) | ✅ Done |
-| 4 | Payment module (lifecycle) | ✅ Done |
-| 5 | Security hardening (JWT + method security) | 🚧 In progress |
-| 6 | Automated tests (Testcontainers, coverage) | ⏳ Next |
-| 7 | Infrastructure (Docker, CI/CD, Actuator) | ⏳ Planned |
-| 8 | Domain depth (stock, optimistic locking, multi-method payments) | ⏳ Planned |
-| 9 | **AI / RAG** (product recommendations with embeddings) | ⏳ Planned |
+| 1 | Customer API foundation | Done |
+| 2 | Product module | Done |
+| 3 | Order module (aggregate, historical price) | Done |
+| 4 | Payment module (lifecycle) | Done |
+| 5 | Security hardening (JWT + method security) | In progress |
+| 6 | Automated tests (Testcontainers, coverage) | Next |
+| 7 | Infrastructure (Docker, CI/CD, Actuator) | Planned |
+| 8 | Domain depth (stock, optimistic locking, multi-method payments) | Planned |
+| 9 | AI / RAG (product recommendations with embeddings) | Planned |
 
-See the full breakdown in [`docs/roadmap.md`](./docs/roadmap.md).
-
----
-
-## 📄 License
-
-Distributed under the **MIT License**. See [LICENSE](./LICENSE) for details.
+Full breakdown in [`docs/roadmap.md`](./docs/roadmap.md).
 
 ---
 
-## 👤 Author
+## Links
+
+- [Project Charter](./docs/project-charter.md)
+- [Requirements (RF/RNF)](./docs/requisitos.md)
+- [Use Cases](./docs/casos-de-uso.md)
+- [User Stories](./docs/user-stories.md)
+- [Architecture](./docs/arquitetura.md)
+- [Roadmap](./docs/roadmap.md)
+- [Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Security](./SECURITY.md)
+- [License](./LICENSE)
+
+---
+
+## Author
 
 **Sérgio Ricardo Feitosa**
 
-Backend Java Developer in progress, transitioning from a legal career into software engineering. Focused on Java, Spring Boot, clean architecture, backend system design and applied AI.
+Backend Java Developer | Spring Boot, System Design & Applied AI (LLM/RAG)
 
 <p>
   <a href="https://www.linkedin.com/in/s%C3%A9rgiofeitosa/">
