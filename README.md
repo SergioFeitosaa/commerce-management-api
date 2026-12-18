@@ -16,6 +16,10 @@
   <img src="https://img.shields.io/badge/Pattern-REST_API-green?style=for-the-badge" alt="REST API" />
 </p>
 
+<p align="center">
+  <strong>🇺🇸 English</strong> · <a href="README.pt-BR.md">🇧🇷 Português</a>
+</p>
+
 <h1 align="center">Commerce Management API</h1>
 
 <p align="center">
@@ -25,19 +29,40 @@
 
 ---
 
-## 📌 About the Project
+## 🧭 Commerce at a Glance
 
-**Commerce Management API** is a backend service that simulates the core of a real e-commerce operation. Instead of exposing a naive database layer, it enforces business rules inside the domain: the client sends *intentions* (customer, product, quantity) and the server owns *monetary calculations*, *state transitions* and *historical consistency*.
+```mermaid
+flowchart LR
+    C[Customer] -->|places| O[Order]
+    O -->|contains| I[OrderItem]
+    I -->|references| P[Product]
+    O -->|paid by| PG[Payment]
+    P -.->|price frozen at purchase| I
+    PG -->|APPROVED / REJECTED| O
 
-The project is being built incrementally as a **portfolio piece** to demonstrate backend engineering maturity: layered architecture, DTO contracts, validation, centralized error handling, database migrations, transactional aggregates and a controlled payment lifecycle.
+    classDef core fill:#0f766e,color:#ffffff,stroke:#134e4a,stroke-width:2px;
+    classDef money fill:#1e3a8a,color:#ffffff,stroke:#1e40af,stroke-width:2px;
+    class C,O,I,P core;
+    class PG money;
+```
 
-### 💡 The problem it solves
+> The client sends **intentions** (customer, product, quantity). The server owns **money**, **history** and **state transitions**.
 
-A commerce backend must answer questions like:
+---
+
+## 📌 About
+
+**Commerce Management API** is a backend service that simulates the core of a real e-commerce operation. Rather than exposing a naive database layer, it enforces business rules inside the domain: historical price preservation, backend-owned totals, aggregate boundaries and a controlled payment lifecycle.
+
+Built incrementally as a **portfolio piece** to demonstrate backend engineering maturity: layered architecture, DTO contracts, validation, centralized error handling, Flyway migrations and transactional aggregates.
+
+### 💡 Why this project is not "just CRUD"
+
+A commerce backend must answer:
 
 - What happens to an order's total when a product's price changes tomorrow?
 - Can a client send a fake price or total?
-- Can a product be bought when inactive?
+- Can an inactive product be bought?
 - Can a payment be processed twice?
 - Can a canceled order still be charged?
 
